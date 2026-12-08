@@ -1,226 +1,188 @@
-# Glass Launcher
-
-An Android TV home screen with the look of Apple tvOS 26 "Liquid Glass": a frosted glass dock,
-large banner tiles, springy focus motion, and a Quick Controls panel. Written in Kotlin with
-Jetpack Compose (foundation only), built to be smoother and lighter than the stock launcher
-without turning the effects off. No ads, no recommendations, no analytics.
-
-Status: early (v0.3.1). Developed and measured on an NVIDIA Shield (Android 11); Google TV and
-Fire TV devices are secondary targets.
-
-| Home | Edit mode |
-| --- | --- |
-| ![Home screen](docs/images/home.jpg) | ![Edit mode](docs/images/edit-mode.jpg) |
-| **Quick Controls** | **Settings** |
-| ![Quick Controls](docs/images/quick-controls.jpg) | ![Settings](docs/images/settings.jpg) |
-| **Wallpapers** | |
-| ![Wallpaper picker](docs/images/wallpapers.jpg) | |
-
-## Features
-
-- **Glass dock** with up to six favorites as 16:9 banner tiles, and an **All apps** grid below it.
-  Apps without a banner get their icon on a tile tinted from the icon's colour.
-- **Top shelf** above the dock that follows the focused app.
-- **Edit mode**: long-press Select on a dock tile, then move, unpin, hide, open App info or
-  uninstall. Everything works with the D-pad alone.
-- **Quick Controls** (Menu key, or the status pill): Sleep, Sleep timer, Wi-Fi, Inputs, and shortcuts
-  to Display, Sound, Android Settings and Launcher Settings. The focused control turns solid white
-  with dark text so it reads from across the room.
-- **Look**: Glass, or Solid (opaque panels, like tvOS "Reduce Transparency").
-- **Background**: a backdrop that follows the focused app, and/or rotating built-in wallpapers
-  (hourly, daily, or off). Each is switchable in Settings.
-- **Wallpapers**: soft colour fields plus free-licence photos grouped by category (Nature, Ocean,
-  Night, Mountains, Space), one left/right row per category. Sources and licences:
-  [docs/wallpaper-credits.md](docs/wallpaper-credits.md).
-- Settings: look, wallpaper, background mode, dock size (4 to 6), hidden apps, 12/24-hour clock.
-- **Device pages** in the same glass style: Wi-Fi (connection, signal, band, nearby networks),
-  Bluetooth (paired devices), Sound (volume slider and mute, or your TV's volume over HDMI-CEC;
-  audio formats), Display (resolution, refresh rate, HDR, supported modes), Storage and About.
-  Android only lets apps read most of this, so joining networks, pairing and changing the
-  resolution open Android's own page, one row away.
-- **Backup**: export every setting (look, wallpaper, dock, hidden apps and the rest) to a JSON file
-  and import it again, on this TV or another. Uses Android's file picker when the TV has one,
-  otherwise `Download/GlassLauncher/`.
-- Debug builds add a frame-time HUD for spotting jank by eye.
-
-## Install on your TV (no computer needed)
-
-Works on Android TV, Google TV and Fire TV with Android 9 or newer.
-
-Want pictures of every step? See the [install guide](docs/install-guide.md) for Shield / Google TV
-and Fire TV. Stuck? Paste the [AI help text](docs/ai-install-help.md) into ChatGPT, Claude or
-Gemini and it walks you through each step.
-
-1. Install **Downloader** by AFTVnews from the Google Play Store or the Amazon Appstore.
-2. Let Downloader install apps:
-   - Android TV / Google TV: Settings, Device Preferences, Security & restrictions, Unknown
-     sources, Downloader (the menu names differ a little between TVs).
-   - Fire TV: Settings, My Fire TV, Developer options, Install unknown apps, Downloader. If
-     Developer options is missing, open Settings, My Fire TV, About and press Select on the
-     device name seven times.
-3. Open Downloader, select the address bar, enter the code **9798602** and press **Load**.
-   A short page counts down about 6 seconds, then the download starts by itself.
-4. Choose **Install**, then **Done**. Downloader offers to delete the downloaded file; that is
-   safe, Glass stays installed.
-5. Open **Glass** from your apps. Installing does not change the Home button yet; the first time
-   Glass opens it offers **Show me how** for the next step.
-
-| Enter the code, then Load | Install |
-| --- | --- |
-| ![Downloader with code 9798602](docs/images/install/enter-code.jpg) | ![Android's install prompt](docs/images/install/install-prompt.jpg) |
-
-To update, use the Update card in Quick Controls when a new version is out, or Settings > About >
-Check for updates (versions before 0.3.0: run the same steps again; the code always points at the
-newest release). Your settings are kept. Without the code, the address is
-`https://github.com/Kevsosmooth/glass-launcher/releases/latest/download/glass-launcher.apk`.
-
-## Make it your Home screen
-
-Most TVs send the Home button to their own launcher, so Glass needs one extra step. (Some
-Android TV boxes ask "Select a Home app" the first time you press Home: pick Glass, Always, and
-you are done.) Glass is then the real home screen, not an app on top of another one: the helper
-just sends Home to it, and with a computer you can go further and switch the stock launcher off
-(see Advanced).
-
-**On the TV: Home button helper.** In Glass, open Quick Controls (Menu key, or the status pill),
-then Launcher settings, Home button helper, Open Accessibility settings, and turn on **Glass
-Launcher Home button** (on the Shield and Google TV it is under Device Preferences, Accessibility,
-Services). Home then opens Glass; the TV's own screen may show for a moment first. The helper is an
-accessibility service that only watches for the Home button and the stock home screen; it reads no
-screen content. Turn it off in the same place to go back.
-
-<img src="docs/images/install/home-helper.jpg" alt="Home button helper page" width="343">
-
-**Fire TV** does not list apps' accessibility services (checked on Fire OS 7.7), so there the
-helper needs one command from a computer with adb (see below), once. The Home button helper
-page shows the command and whether the helper is on. Fire TV's own screen may show for a moment
-before Glass covers it.
-
-## Advanced: adb, scripts and building
-
-For these, turn on debugging: Settings, Device Preferences, About, press Build seven times; then
-Developer options, Network debugging or USB debugging (Fire TV: Developer options, ADB debugging).
-
-**Install over adb.**
-
-```
-adb connect <tv-ip>:5555
-adb -s <tv-ip>:5555 install -r glass-launcher.apk     # from the Releases page
-```
-
-**Shield, Google TV and Android TV: disable the stock launcher.** The most complete switch, with
-no helper needed (reversible, no root):
-
-```
-DEVICE=<tv-ip>:5555 tools/make-default.sh            # dry run: prints what it would do
-DEVICE=<tv-ip>:5555 tools/make-default.sh --apply    # disables the stock launcher(s)
-DEVICE=<tv-ip>:5555 tools/make-default.sh --undo     # brings the stock launcher back
-```
-
-The script refuses to disable anything unless Glass is installed first. If Projectivy Launcher is
-present it asks before uninstalling it (`--remove-projectivy` answers yes; an uninstall cannot be
-undone). Equivalent by hand:
-`adb shell pm disable-user --user 0 com.google.android.tvlauncher` on Shield and Android TV, or
-`com.google.android.apps.tv.launcherx` on Google TV (undo with `pm enable`).
-If a TV ever ends up without a Home screen, `--undo` (or the `pm enable` line) fixes it.
-
-**Fire TV: turn on the Home button helper.** Fire OS's launcher cannot be disabled without root:
-
-```
-DEVICE=<tv-ip>:5555 tools/home-helper.sh            # dry run
-DEVICE=<tv-ip>:5555 tools/home-helper.sh --apply    # helper on (other services are kept)
-DEVICE=<tv-ip>:5555 tools/home-helper.sh --undo     # helper off
-DEVICE=<tv-ip>:5555 tools/test-home-helper.sh       # presses Home twice, checks Glass comes up
-DEVICE=<tv-ip>:5555 tools/test-firetv.sh            # everything: install, screens, helper, restore
-```
-
-`test-firetv.sh` waits for "Allow USB debugging" on a first connection, stops if a video app is in
-front, and writes `shots/firetv-<time>/summary.md` with one PASS/FAIL line per step. It turns the
-helper off again at the end unless you pass `--keep-helper`.
-
-**Build from source.** Needs JDK 17 and the Android SDK:
-
-```
-./gradlew :app:assembleRelease          # app/build/outputs/apk/release/app-release.apk
-```
-
-Release builds are signed with your debug key unless a `keystore.properties` (storeFile,
-storePassword, keyAlias, keyPassword) sits in the repo root; it is git-ignored. Or use the
-helpers, which can build on another machine over ssh and copy the APK to `out/`:
-
-```
-BUILD_HOST=my-build-box tools/build.sh release      # leave BUILD_HOST unset to build here
-DEVICE=<tv-ip>:5555 tools/install.sh release
-```
-
-## Settings
-
-Open Launcher Settings from Quick Controls. Look (Glass or Solid), wallpaper and wallpaper
-rotation, the focused-app backdrop, the top shelf, dock size, hidden apps and the 12/24-hour clock.
-The Device section lists Wi-Fi, Bluetooth, Sound, Display, Storage and About this TV with their
-current values, plus Android Settings. Wi-Fi network names need the location permission (Android's
-rule) and Location turned on.
-
-## Privacy and network
-
-Glass talks to three services, and nothing else:
-
-- **GitHub**, once a day, to check for a new Glass release (and to download it when you choose
-  Update).
-- **Open-Meteo**, for the weather next to the clock. It gets a location rounded to about 1 km.
-- **get.geojs.io**, to guess your city from your internet address when you have not picked one.
-
-The weather location comes from the city you pick in Settings, or a guess from your internet
-address. Glass reads the TV's own location only if you turn on "Use this TV's location" under
-Weather location. Turn weather off and Glass makes no weather requests at all. No accounts,
-analytics or ads.
-
-## Performance budgets
-
-Measured on the Shield with a release build, Glass look and all motion on:
-
-| Metric | Budget |
-| --- | --- |
-| Frame time while moving through the dock or grid | p50 < 8 ms, p99 < 16.7 ms |
-| Janky frames while navigating | < 1% |
-| Idle RAM (PSS) on the home screen | < 70 MB |
-| CPU while idle on the home screen | about 0% (nothing animates when nothing moves) |
-| Cold start to first frame | < 500 ms |
-
-Measure it yourself on a TV you own:
-
-```
-tools/build.sh release && tools/install.sh release
-DEVICE=<tv-ip>:5555 tools/measure.sh my-tv       # writes reports/<date>-my-tv/summary.md
-DEVICE=<tv-ip>:5555 tools/bench.sh               # macrobenchmarks (startup, frame timing)
-```
-
-`measure.sh` compares frame times, jank, RAM and idle CPU against the table above and exits
-non-zero when a budget is missed.
-
-Latest Shield run (v0.1.0, warm, second run after install): frame times and idle CPU are within
-budget (dock p50 7.8 ms / p99 15.9 ms, grid p50 6.6 ms / p99 10.2 ms, idle CPU 0%). Two budgets
-are still missed: slow dock navigation had 1.5% janky frames (2 of 120), and idle RAM is about
-105 MB PSS, of which about 49 MB is GPU memory for the wallpaper and glass layers. Cold start
-has not been measured yet. See [docs/testing.md](docs/testing.md) for the full test session.
-
-## Contributing
-
-Issues and pull requests are welcome.
-
-- Keep files small and focused: components under 400 lines, other modules under 500, functions under 80.
-- Pure logic gets JVM unit tests (JUnit 4). Run `./gradlew :app:testDebugUnitTest`, and for the
-  scripts: `tools/test_scripts.sh`, `python3 tools/test_check_layout.py`,
-  `python3 tools/test_summarize_report.py`.
-- Everything must work with the D-pad alone; motion uses springs from `Motion.kt`.
-- Do not commit secrets, device serials or personal IP addresses; scripts take the device from
-  `DEVICE` or `-d`.
-
-## Feedback
-
-Bugs, ideas and device reports (model, Android version, what looked wrong) go in
-[Issues](../../issues). A screenshot from `tools/screenshots.sh` helps for layout problems.
-
-## License
-
-[MIT](LICENSE). Copyright (c) 2026 Kevin Suriel.
+name: Build Glass Weather APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the weather widget patch
+        run: |
+          base64 -d > weather.patch <<'PATCH_END'
+          ZGlmZiAtLWdpdCBhL2FwcC9idWlsZC5ncmFkbGUua3RzIGIvYXBwL2J1aWxkLmdyYWRsZS5rdHMKaW5kZXggYjg5NTA0ZS4uZTc2
+          ZThmYSAxMDA2NDQKLS0tIGEvYXBwL2J1aWxkLmdyYWRsZS5rdHMKKysrIGIvYXBwL2J1aWxkLmdyYWRsZS5rdHMKQEAgLTE5LDgg
+          KzE5LDggQEAgYW5kcm9pZCB7CiAgICAgY29tcGlsZVNkayA9IDM2CiAKICAgICBkZWZhdWx0Q29uZmlnIHsKLSAgICAgICAgLy8g
+          UGxhY2Vob2xkZXIgaWQ6IGZpbmFsIG5hbWUgYW5kIHBhY2thZ2UgaWQgYXJlIHN0aWxsIG9wZW4gKHNwZWMsIE9wZW4gcXVlc3Rp
+          b25zKS4KLSAgICAgICAgYXBwbGljYXRpb25JZCA9ICJjb20ua2V2aW4uZ2xhc3NsYXVuY2hlciIKKyAgICAgICAgLy8gV2VhdGhl
+          ciBmb3JrOiBpdHMgb3duIHBhY2thZ2UgaWQsIHNvIHRoZSBvcmlnaW5hbCBHbGFzcyBjYW4gc3RheSBpbnN0YWxsZWQgYmVzaWRl
+          IGl0LgorICAgICAgICBhcHBsaWNhdGlvbklkID0gImNvbS5rZXZpbi5nbGFzc2xhdW5jaGVyLnd4IgogICAgICAgICBtaW5TZGsg
+          PSAyOAogICAgICAgICB0YXJnZXRTZGsgPSAzNgogICAgICAgICB2ZXJzaW9uQ29kZSA9IDQKZGlmZiAtLWdpdCBhL2FwcC9zcmMv
+          bWFpbi9qYXZhL2NvbS9rZXZpbi9nbGFzc2xhdW5jaGVyL2RhdGEvTGF1bmNoZXJQcmVmcy5rdCBiL2FwcC9zcmMvbWFpbi9qYXZh
+          L2NvbS9rZXZpbi9nbGFzc2xhdW5jaGVyL2RhdGEvTGF1bmNoZXJQcmVmcy5rdAppbmRleCA1NzE4MmZlLi4yNTA1YzMyIDEwMDY0
+          NAotLS0gYS9hcHAvc3JjL21haW4vamF2YS9jb20va2V2aW4vZ2xhc3NsYXVuY2hlci9kYXRhL0xhdW5jaGVyUHJlZnMua3QKKysr
+          IGIvYXBwL3NyYy9tYWluL2phdmEvY29tL2tldmluL2dsYXNzbGF1bmNoZXIvZGF0YS9MYXVuY2hlclByZWZzLmt0CkBAIC02Myw3
+          ICs2Myw3IEBAIGNsYXNzIExhdW5jaGVyUHJlZnMocHJpdmF0ZSB2YWwgY29udGV4dDogQ29udGV4dCkgewogICAgICAgICAgICAg
+          aG9tZVNldHVwU2VlbiA9IHBbS2V5cy5ob21lU2V0dXBTZWVuXSA/OiBkLmhvbWVTZXR1cFNlZW4sCiAgICAgICAgICAgICB3ZWF0
+          aGVyT24gPSBwW0tleXMud2VhdGhlck9uXSA/OiBkLndlYXRoZXJPbiwKICAgICAgICAgICAgIHRlbXBVbml0ID0gVGVtcFVuaXQu
+          ZW50cmllcy5maXJzdE9yTnVsbCB7IGl0Lm5hbWUgPT0gcFtLZXlzLnRlbXBVbml0XSB9ID86IGQudGVtcFVuaXQsCi0gICAgICAg
+          ICAgICB3ZWF0aGVyQ2l0eSA9IHJlYWRDaXR5KHApLAorICAgICAgICAgICAgd2VhdGhlckNpdHkgPSByZWFkQ2l0eShwKSA/OiBk
+          LndlYXRoZXJDaXR5LAogICAgICAgICAgICAgd2VhdGhlclVzZURldmljZUxvY2F0aW9uID0gcFtLZXlzLndlYXRoZXJEZXZpY2VM
+          b2NhdGlvbl0gPzogZC53ZWF0aGVyVXNlRGV2aWNlTG9jYXRpb24sCiAgICAgICAgICkKICAgICB9LmRpc3RpbmN0VW50aWxDaGFu
+          Z2VkKCkKZGlmZiAtLWdpdCBhL2FwcC9zcmMvbWFpbi9qYXZhL2NvbS9rZXZpbi9nbGFzc2xhdW5jaGVyL2RhdGEvUHJlZnMua3Qg
+          Yi9hcHAvc3JjL21haW4vamF2YS9jb20va2V2aW4vZ2xhc3NsYXVuY2hlci9kYXRhL1ByZWZzLmt0CmluZGV4IGZlYmUxNjMuLjAx
+          NjM5ZDkgMTAwNjQ0Ci0tLSBhL2FwcC9zcmMvbWFpbi9qYXZhL2NvbS9rZXZpbi9nbGFzc2xhdW5jaGVyL2RhdGEvUHJlZnMua3QK
+          KysrIGIvYXBwL3NyYy9tYWluL2phdmEvY29tL2tldmluL2dsYXNzbGF1bmNoZXIvZGF0YS9QcmVmcy5rdApAQCAtNTgsOCArNTgs
+          OCBAQCBkYXRhIGNsYXNzIFByZWZzKAogICAgIHZhbCBhcHBPcmRlcjogQXBwT3JkZXIgPSBBcHBPcmRlci5Nb3N0VXNlZCwKICAg
+          ICB2YWwgaG9tZVNldHVwU2VlbjogQm9vbGVhbiA9IGZhbHNlLAogICAgIHZhbCB3ZWF0aGVyT246IEJvb2xlYW4gPSB0cnVlLAot
+          ICAgIHZhbCB0ZW1wVW5pdDogVGVtcFVuaXQgPSBUZW1wVW5pdC5mb3JDb3VudHJ5KExvY2FsZS5nZXREZWZhdWx0KCkuY291bnRy
+          eSksCi0gICAgdmFsIHdlYXRoZXJDaXR5OiBDaXR5PyA9IG51bGwsCisgICAgdmFsIHRlbXBVbml0OiBUZW1wVW5pdCA9IFRlbXBV
+          bml0LkZhaHJlbmhlaXQsCisgICAgdmFsIHdlYXRoZXJDaXR5OiBDaXR5PyA9IENpdHkoIlNhbiBKdWFuLCBQdWVydG8gUmljbyIs
+          IDE4LjQ3LCAtNjYuMTEpLAogICAgIHZhbCB3ZWF0aGVyVXNlRGV2aWNlTG9jYXRpb246IEJvb2xlYW4gPSBmYWxzZSwKICkKIApk
+          aWZmIC0tZ2l0IGEvYXBwL3NyYy9tYWluL2phdmEvY29tL2tldmluL2dsYXNzbGF1bmNoZXIvaG9tZS9Ib21lVG9wLmt0IGIvYXBw
+          L3NyYy9tYWluL2phdmEvY29tL2tldmluL2dsYXNzbGF1bmNoZXIvaG9tZS9Ib21lVG9wLmt0CmluZGV4IDAzYTUzZGUuLjQ0ZGNj
+          YmMgMTAwNjQ0Ci0tLSBhL2FwcC9zcmMvbWFpbi9qYXZhL2NvbS9rZXZpbi9nbGFzc2xhdW5jaGVyL2hvbWUvSG9tZVRvcC5rdAor
+          KysgYi9hcHAvc3JjL21haW4vamF2YS9jb20va2V2aW4vZ2xhc3NsYXVuY2hlci9ob21lL0hvbWVUb3Aua3QKQEAgLTExLDExICsx
+          MSwxNCBAQCBpbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5Nb2RpZmllcgogaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkuZHJh
+          dy5hbHBoYQogaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkucGxhdGZvcm0udGVzdFRhZwogaW1wb3J0IGFuZHJvaWR4LmNvbXBv
+          c2UudWkudW5pdC5EcAoraW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkudW5pdC5kcAogaW1wb3J0IGNvbS5rZXZpbi5nbGFzc2xh
+          dW5jaGVyLmFwcHMuQXBwRW50cnkKIGltcG9ydCBjb20ua2V2aW4uZ2xhc3NsYXVuY2hlci5hcHBzLkJhbm5lckNhY2hlCiBpbXBv
+          cnQgY29tLmtldmluLmdsYXNzbGF1bmNoZXIubW90aW9uLkRpcmVjdGlvblRyYWNrZXIKIGltcG9ydCBjb20ua2V2aW4uZ2xhc3Ns
+          YXVuY2hlci5zaGVsZi5Ub3BTaGVsZgogaW1wb3J0IGNvbS5rZXZpbi5nbGFzc2xhdW5jaGVyLnVpLlRlc3RUYWdzCitpbXBvcnQg
+          Y29tLmtldmluLmdsYXNzbGF1bmNoZXIud2VhdGhlci5Ib21lV2VhdGhlcldpZGdldAoraW1wb3J0IGNvbS5rZXZpbi5nbGFzc2xh
+          dW5jaGVyLndlYXRoZXIuaGFzV2lkZ2V0RGF0YQogaW1wb3J0IGNvbS5rZXZpbi5nbGFzc2xhdW5jaGVyLndlYXRoZXIucmVtZW1i
+          ZXJXZWF0aGVyTm93CiAKIC8qKiBIZWlnaHQgb2YgdGhlIGxpc3QncyB0b3AgaXRlbTogd2l0aCB0aGUgdG9wIHNoZWxmLCBvciBq
+          dXN0IHRoZSBzdGF0dXMgY29ybmVyLiAqLwpAQCAtMzcsOSArNDAsMjEgQEAgZnVuIEhvbWVUb3AoCiAgICAgb25PcGVuV2VhdGhl
+          cjogKCkgLT4gVW5pdCwKICAgICBmb2N1c01lbW9yeTogRm9jdXNNZW1vcnksCiApIHsKKyAgICB2YWwgd2VhdGhlciA9IHJlbWVt
+          YmVyV2VhdGhlck5vdygpCisgICAgLy8gVGhlIHdlYXRoZXIgd2lkZ2V0IG5lZWRzIHRoZSB0YWxsIHRvcCBhcmVhOyBpdCB0YWtl
+          cyB0aGUgdHdvIHJpZ2h0LWhhbmQgY29sdW1ucywgc28gdGhlIFJlY2VudCByb3cga2VlcHMgZm91ciB0aWxlcy4KKyAgICB2YWwg
+          d2lkZ2V0ID0gc3RhdGUudG9wU2hlbGYgJiYgaGFzV2lkZ2V0RGF0YSh3ZWF0aGVyKQogICAgIEJveChNb2RpZmllci5maWxsTWF4
+          V2lkdGgoKS5oZWlnaHQodG9wQXJlYUhlaWdodChzdGF0ZS50b3BTaGVsZikpKSB7CiAgICAgICAgIGlmIChzdGF0ZS50b3BTaGVs
+          ZikgewotICAgICAgICAgICAgVG9wU2hlbGYoZG9ja0ZvY3VzLnNoZWxmQXBwLCBzdGF0ZS5yZWNlbnRzLCBiYW5uZXJzLCB0cmFj
+          a2VyLCBvbkxhdW5jaCwgTW9kaWZpZXIuZmlsbE1heFNpemUoKSkKKyAgICAgICAgICAgIFRvcFNoZWxmKAorICAgICAgICAgICAg
+          ICAgIGRvY2tGb2N1cy5zaGVsZkFwcCwgc3RhdGUucmVjZW50cywgYmFubmVycywgdHJhY2tlciwgb25MYXVuY2gsIE1vZGlmaWVy
+          LmZpbGxNYXhTaXplKCksCisgICAgICAgICAgICAgICAgbWF4UmVjZW50cyA9IGlmICh3aWRnZXQpIEhvbWVMYXlvdXQuQ09MVU1O
+          UyAtIDIgZWxzZSBIb21lTGF5b3V0LkNPTFVNTlMsCisgICAgICAgICAgICApCisgICAgICAgIH0KKyAgICAgICAgaWYgKHdpZGdl
+          dCAmJiB3ZWF0aGVyICE9IG51bGwpIHsKKyAgICAgICAgICAgIEhvbWVXZWF0aGVyV2lkZ2V0KAorICAgICAgICAgICAgICAgIHdl
+          YXRoZXIsCisgICAgICAgICAgICAgICAgTW9kaWZpZXIuYWxpZ24oQWxpZ25tZW50LlRvcEVuZCkucGFkZGluZyh0b3AgPSBIb21l
+          TGF5b3V0LlN0YXR1c0luc2V0ICsgNTIuZHApLmFscGhhKGlmIChjb250cm9sc09wZW4pIDBmIGVsc2UgMWYpLAorICAgICAgICAg
+          ICAgKQogICAgICAgICB9CiAgICAgICAgIFN0YXR1c0Nvcm5lcigKICAgICAgICAgICAgIHN0YXRlLmNsb2NrMjQsIGFjdGl2ZSA9
+          IGZhbHNlLCBvbk9wZW5Db250cm9scywKQEAgLTQ4LDcgKzYzLDcgQEAgZnVuIEhvbWVUb3AoCiAgICAgICAgICAgICAgICAgLnBh
+          ZGRpbmcodG9wID0gSG9tZUxheW91dC5TdGF0dXNJbnNldCkKICAgICAgICAgICAgICAgICAuYWxwaGEoaWYgKGNvbnRyb2xzT3Bl
+          bikgMGYgZWxzZSAxZikKICAgICAgICAgICAgICAgICAudGVzdFRhZyhUZXN0VGFncy5TVEFUVVNfUElMTCksCi0gICAgICAgICAg
+          ICB3ZWF0aGVyID0gcmVtZW1iZXJXZWF0aGVyTm93KCksCisgICAgICAgICAgICB3ZWF0aGVyID0gd2VhdGhlciwKICAgICAgICAg
+          ICAgIG9uT3BlbldlYXRoZXIgPSBvbk9wZW5XZWF0aGVyLAogICAgICAgICAgICAgZm9jdXNNZW1vcnkgPSBmb2N1c01lbW9yeSwK
+          ICAgICAgICAgKQpkaWZmIC0tZ2l0IGEvYXBwL3NyYy9tYWluL2phdmEvY29tL2tldmluL2dsYXNzbGF1bmNoZXIvc2hlbGYvVG9w
+          U2hlbGYua3QgYi9hcHAvc3JjL21haW4vamF2YS9jb20va2V2aW4vZ2xhc3NsYXVuY2hlci9zaGVsZi9Ub3BTaGVsZi5rdAppbmRl
+          eCAxMmNkNTFiLi5hMTQxYTVjIDEwMDY0NAotLS0gYS9hcHAvc3JjL21haW4vamF2YS9jb20va2V2aW4vZ2xhc3NsYXVuY2hlci9z
+          aGVsZi9Ub3BTaGVsZi5rdAorKysgYi9hcHAvc3JjL21haW4vamF2YS9jb20va2V2aW4vZ2xhc3NsYXVuY2hlci9zaGVsZi9Ub3BT
+          aGVsZi5rdApAQCAtNjUsOSArNjUsMTAgQEAgZnVuIFRvcFNoZWxmKAogICAgIHRyYWNrZXI6IERpcmVjdGlvblRyYWNrZXIsCiAg
+          ICAgb25MYXVuY2g6IChBcHBFbnRyeSkgLT4gVW5pdCwKICAgICBtb2RpZmllcjogTW9kaWZpZXIgPSBNb2RpZmllciwKKyAgICBt
+          YXhSZWNlbnRzOiBJbnQgPSBNQVhfU0hFTEZfUkVDRU5UUywKICkgewogICAgIHZhciBzaGVsZkZvY3VzIGJ5IHJlbWVtYmVyIHsg
+          bXV0YWJsZVN0YXRlT2Y8QXBwRW50cnk/PihudWxsKSB9Ci0gICAgdmFsIHNob3duID0gc2hlbGZSZWNlbnRzKHJlY2VudHMpCisg
+          ICAgdmFsIHNob3duID0gc2hlbGZSZWNlbnRzKHJlY2VudHMpLnRha2UobWF4UmVjZW50cykKICAgICB2YWwgZmVhdHVyZWQgPSBm
+          ZWF0dXJlZEFwcChmb2N1c2VkLCBzaGVsZkZvY3VzLCBzaG93bikKICAgICBDb2x1bW4oCiAgICAgICAgIG1vZGlmaWVyCmRpZmYg
+          LS1naXQgYS9hcHAvc3JjL21haW4vamF2YS9jb20va2V2aW4vZ2xhc3NsYXVuY2hlci93ZWF0aGVyL0hvbWVXZWF0aGVyV2lkZ2V0
+          Lmt0IGIvYXBwL3NyYy9tYWluL2phdmEvY29tL2tldmluL2dsYXNzbGF1bmNoZXIvd2VhdGhlci9Ib21lV2VhdGhlcldpZGdldC5r
+          dApuZXcgZmlsZSBtb2RlIDEwMDY0NAppbmRleCAwMDAwMDAwLi41NzFlYTg2Ci0tLSAvZGV2L251bGwKKysrIGIvYXBwL3NyYy9t
+          YWluL2phdmEvY29tL2tldmluL2dsYXNzbGF1bmNoZXIvd2VhdGhlci9Ib21lV2VhdGhlcldpZGdldC5rdApAQCAtMCwwICsxLDk0
+          IEBACitwYWNrYWdlIGNvbS5rZXZpbi5nbGFzc2xhdW5jaGVyLndlYXRoZXIKKworaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91
+          bmRhdGlvbi5DYW52YXMKK2ltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24uYmFja2dyb3VuZAoraW1wb3J0IGFuZHJv
+          aWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuQm94CitpbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91
+          dC5Db2x1bW4KK2ltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LlJvdworaW1wb3J0IGFuZHJvaWR4LmNv
+          bXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuU3BhY2VyCitpbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5m
+          aWxsTWF4V2lkdGgKK2ltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LmhlaWdodAoraW1wb3J0IGFuZHJv
+          aWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQucGFkZGluZworaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5s
+          YXlvdXQuc2l6ZQoraW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQud2lkdGgKK2ltcG9ydCBhbmRyb2lk
+          eC5jb21wb3NlLmZvdW5kYXRpb24udGV4dC5CYXNpY1RleHQKK2ltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuQ29tcG9z
+          YWJsZQoraW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UucnVudGltZS5nZXRWYWx1ZQoraW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWku
+          QWxpZ25tZW50CitpbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5Nb2RpZmllcgoraW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWku
+          Z3JhcGhpY3MuQ29sb3IKK2ltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLnBsYXRmb3JtLkxvY2FsQ29udGV4dAoraW1wb3J0IGFu
+          ZHJvaWR4LmNvbXBvc2UudWkucGxhdGZvcm0udGVzdFRhZworaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkucmVzLnN0cmluZ1Jl
+          c291cmNlCitpbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS50ZXh0LnN0eWxlLlRleHRPdmVyZmxvdworaW1wb3J0IGFuZHJvaWR4
+          LmNvbXBvc2UudWkudW5pdC5kcAoraW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkudW5pdC5zcAoraW1wb3J0IGFuZHJvaWR4Lmxp
+          ZmVjeWNsZS5jb21wb3NlLmNvbGxlY3RBc1N0YXRlV2l0aExpZmVjeWNsZQoraW1wb3J0IGNvbS5rZXZpbi5nbGFzc2xhdW5jaGVy
+          LkxhdW5jaGVyQXBwCitpbXBvcnQgY29tLmtldmluLmdsYXNzbGF1bmNoZXIuUgoraW1wb3J0IGNvbS5rZXZpbi5nbGFzc2xhdW5j
+          aGVyLmRhdGEuVGVtcFVuaXQKK2ltcG9ydCBjb20ua2V2aW4uZ2xhc3NsYXVuY2hlci5nbGFzcy5nbGFzcworaW1wb3J0IGNvbS5r
+          ZXZpbi5nbGFzc2xhdW5jaGVyLnNldHRpbmdzLnVpLlBhbmVsU3R5bGUKKworY29uc3QgdmFsIEhPTUVfV0VBVEhFUl9XSURHRVRf
+          VEFHID0gImhvbWVfd2VhdGhlcl93aWRnZXQiCisKKy8qKiBUd28gaG9tZSBjb2x1bW5zIHdpZGUsIHNvIGl0cyByaWdodCBlZGdl
+          IGxpbmVzIHVwIHdpdGggdGhlIHRpbGVzIGFuZCB0aGUgUXVpY2sgQ29udHJvbHMgYnV0dG9uLiAqLworcHJpdmF0ZSB2YWwgV2lk
+          Z2V0V2lkdGggPSAyNzAuZHAKK3ByaXZhdGUgdmFsIFdpZGdldENvcm5lciA9IDIwLmRwCitwcml2YXRlIHZhbCBXaWRnZXRQYWRk
+          aW5nID0gMTQuZHAKK3ByaXZhdGUgdmFsIFdpZGdldEdseXBoID0gMzQuZHAKK3ByaXZhdGUgdmFsIEJpZ1RlbXAgPSBQYW5lbFN0
+          eWxlLlRpdGxlLmNvcHkoY29sb3IgPSBQYW5lbFN0eWxlLlRleHQsIGZvbnRTaXplID0gNDAuc3AsIGxpbmVIZWlnaHQgPSA0NC5z
+          cCkKKworLyoqIFRydWUgd2hlbiBbd2VhdGhlcl0gaGFzIGEgZm9yZWNhc3QgZGF5IGZvciB0aGUgd2lkZ2V0IHRvIHNob3cuICov
+          CitmdW4gaGFzV2lkZ2V0RGF0YSh3ZWF0aGVyOiBXZWF0aGVyTm93Pyk6IEJvb2xlYW4gPSB3ZWF0aGVyPy5kZXRhaWxzPy5kYXlz
+          Py5pc05vdEVtcHR5KCkgPT0gdHJ1ZQorCisvKioKKyAqIFRoZSBhbHdheXMtb24gd2VhdGhlciBjYXJkIHVuZGVyIHRoZSBzdGF0
+          dXMgY29ybmVyOiBwbGFjZSwgdGVtcGVyYXR1cmUgd2l0aCB0aGUgc2t5IGdseXBoLCB0aGUKKyAqIGNvbmRpdGlvbiwgdG9kYXkn
+          cyBoaWdoIGFuZCBsb3cgYW5kIHRoZSBjaGFuY2Ugb2YgcmFpbi4gRGlzcGxheSBvbmx5IChub3QgZm9jdXNhYmxlKSwgc28gdGhl
+          CisgKiByZW1vdGUncyBuYXZpZ2F0aW9uIGlzIHVuY2hhbmdlZC4gUmVhZHMgdGhlIHNhbWUgW1dlYXRoZXJSZXBvc2l0b3J5XSBm
+          bG93IGFzIHRoZSBjb3JuZXIncworICogY2Fwc3VsZSwgc28gaXQgYWRkcyBubyBleHRyYSBuZXR3b3JrIGNhbGxzIG9yIHRpbWVy
+          cy4KKyAqLworQENvbXBvc2FibGUKK2Z1biBIb21lV2VhdGhlcldpZGdldCh3ZWF0aGVyOiBXZWF0aGVyTm93LCBtb2RpZmllcjog
+          TW9kaWZpZXIgPSBNb2RpZmllcikgeworICAgIHZhbCB0b2RheSA9IHdlYXRoZXIuZGV0YWlscz8uZGF5cz8uZmlyc3RPck51bGwo
+          KSA/OiByZXR1cm4KKyAgICB2YWwgcGxhY2UgPSByZW1lbWJlclBsYWNlTmFtZSgpCisgICAgdmFsIGdseXBoID0gV2VhdGhlckds
+          eXBocy5mb3JDb25kaXRpb24od2VhdGhlci5jb25kaXRpb24pCisgICAgdmFsIHVuaXQgPSBpZiAod2VhdGhlci51bml0ID09IFRl
+          bXBVbml0LkZhaHJlbmhlaXQpICJGIiBlbHNlICJDIgorICAgIENvbHVtbigKKyAgICAgICAgbW9kaWZpZXIKKyAgICAgICAgICAg
+          IC50ZXN0VGFnKEhPTUVfV0VBVEhFUl9XSURHRVRfVEFHKQorICAgICAgICAgICAgLndpZHRoKFdpZGdldFdpZHRoKQorICAgICAg
+          ICAgICAgLmdsYXNzKFdpZGdldENvcm5lcikKKyAgICAgICAgICAgIC5wYWRkaW5nKFdpZGdldFBhZGRpbmcpLAorICAgICkgewor
+          ICAgICAgICBCYXNpY1RleHQoCisgICAgICAgICAgICBwbGFjZT8udGFrZUlmIHsgaXQuaXNOb3RCbGFuaygpIH0gPzogc3RyaW5n
+          UmVzb3VyY2UoUi5zdHJpbmcud2VhdGhlcl95b3VyX2xvY2F0aW9uKSwKKyAgICAgICAgICAgIHN0eWxlID0gV2VhdGhlckNhcmRT
+          dHlsZS5EZXRhaWwuY29weShjb2xvciA9IFBhbmVsU3R5bGUuVGV4dCwgZm9udFNpemUgPSAxNC5zcCksCisgICAgICAgICAgICBt
+          YXhMaW5lcyA9IDEsIG92ZXJmbG93ID0gVGV4dE92ZXJmbG93LkVsbGlwc2lzLAorICAgICAgICApCisgICAgICAgIFJvdyhNb2Rp
+          Zmllci5maWxsTWF4V2lkdGgoKSwgdmVydGljYWxBbGlnbm1lbnQgPSBBbGlnbm1lbnQuQ2VudGVyVmVydGljYWxseSkgeworICAg
+          ICAgICAgICAgQmFzaWNUZXh0KHRlbXBlcmF0dXJlVGV4dCh3ZWF0aGVyLnRlbXBlcmF0dXJlKSArIHVuaXQsIHN0eWxlID0gQmln
+          VGVtcCkKKyAgICAgICAgICAgIFNwYWNlcihNb2RpZmllci53ZWlnaHQoMWYpKQorICAgICAgICAgICAgQ2FudmFzKE1vZGlmaWVy
+          LnNpemUoV2lkZ2V0R2x5cGgpKSB7IGdseXBoKENvbG9yLldoaXRlKSB9CisgICAgICAgIH0KKyAgICAgICAgQmFzaWNUZXh0KHN0
+          cmluZ1Jlc291cmNlKGNvbmRpdGlvbkxhYmVsKHdlYXRoZXIuY29uZGl0aW9uKSksIHN0eWxlID0gV2VhdGhlckNhcmRTdHlsZS5M
+          aW5lKQorICAgICAgICBCYXNpY1RleHQoCisgICAgICAgICAgICBzdHJpbmdSZXNvdXJjZShSLnN0cmluZy53ZWF0aGVyX3dpZGdl
+          dF9oaWdoX2xvdywgdGVtcGVyYXR1cmVUZXh0KHRvZGF5LmhpZ2gpLCB0ZW1wZXJhdHVyZVRleHQodG9kYXkubG93KSksCisgICAg
+          ICAgICAgICBzdHlsZSA9IFdlYXRoZXJDYXJkU3R5bGUuRGV0YWlsLCBtYXhMaW5lcyA9IDEsCisgICAgICAgICkKKyAgICAgICAg
+          Qm94KE1vZGlmaWVyLnBhZGRpbmcodmVydGljYWwgPSA2LmRwKS5maWxsTWF4V2lkdGgoKS5oZWlnaHQoMS5kcCkuYmFja2dyb3Vu
+          ZChDb2xvcigweDQwRkZGRkZGKSkpCisgICAgICAgIEJhc2ljVGV4dCgKKyAgICAgICAgICAgIHN0cmluZ1Jlc291cmNlKFIuc3Ry
+          aW5nLndlYXRoZXJfd2lkZ2V0X3JhaW4sIHRvZGF5LnJhaW5DaGFuY2UpLAorICAgICAgICAgICAgc3R5bGUgPSBXZWF0aGVyQ2Fy
+          ZFN0eWxlLkRldGFpbC5jb3B5KGNvbG9yID0gUGFuZWxTdHlsZS5UZXh0KSwgbWF4TGluZXMgPSAxLAorICAgICAgICApCisgICAg
+          fQorfQorCisvKiogVGhlIHBpY2tlZCBjaXR5J3MgbmFtZSwgZWxzZSB0aGUgYXV0b21hdGljYWxseSBmb3VuZCBvbmU7IG51bGwg
+          b3V0c2lkZSB0aGUgbGF1bmNoZXIgKGEgdGVzdCBob3N0KS4gKi8KK0BDb21wb3NhYmxlCitwcml2YXRlIGZ1biByZW1lbWJlclBs
+          YWNlTmFtZSgpOiBTdHJpbmc/IHsKKyAgICB2YWwgYXBwID0gTG9jYWxDb250ZXh0LmN1cnJlbnQuYXBwbGljYXRpb25Db250ZXh0
+          IGFzPyBMYXVuY2hlckFwcCA/OiByZXR1cm4gbnVsbAorICAgIHZhbCBwcmVmcyBieSBhcHAuY29udGFpbmVyLnByZWZzLnByZWZz
+          LmNvbGxlY3RBc1N0YXRlV2l0aExpZmVjeWNsZShpbml0aWFsVmFsdWUgPSBudWxsKQorICAgIHZhbCBsb2NhdGVkIGJ5IGFwcC5j
+          b250YWluZXIud2VhdGhlci5wbGFjZS5jb2xsZWN0QXNTdGF0ZVdpdGhMaWZlY3ljbGUoKQorICAgIHJldHVybiBwcmVmcz8ud2Vh
+          dGhlckNpdHk/Lm5hbWUgPzogbG9jYXRlZC5hdXRvTmFtZQorfQpkaWZmIC0tZ2l0IGEvYXBwL3NyYy9tYWluL3Jlcy92YWx1ZXMv
+          c3RyaW5ncy54bWwgYi9hcHAvc3JjL21haW4vcmVzL3ZhbHVlcy9zdHJpbmdzLnhtbAppbmRleCA0NmJlYTgxLi42MDM2NTNiIDEw
+          MDY0NAotLS0gYS9hcHAvc3JjL21haW4vcmVzL3ZhbHVlcy9zdHJpbmdzLnhtbAorKysgYi9hcHAvc3JjL21haW4vcmVzL3ZhbHVl
+          cy9zdHJpbmdzLnhtbApAQCAtMSw2ICsxLDYgQEAKIDw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9InV0Zi04Ij8+CiA8cmVz
+          b3VyY2VzPgotICAgIDxzdHJpbmcgbmFtZT0iYXBwX25hbWUiPkdsYXNzPC9zdHJpbmc+CisgICAgPHN0cmluZyBuYW1lPSJhcHBf
+          bmFtZSI+R2xhc3MgV2VhdGhlcjwvc3RyaW5nPgogICAgIDxzdHJpbmcgbmFtZT0ic2V0dGluZ3MiPlNldHRpbmdzPC9zdHJpbmc+
+          CiAgICAgPHN0cmluZyBuYW1lPSJjYW5ub3Rfb3BlbiI+Q2FuXCd0IG9wZW4gJTEkczwvc3RyaW5nPgogPC9yZXNvdXJjZXM+CmRp
+          ZmYgLS1naXQgYS9hcHAvc3JjL21haW4vcmVzL3ZhbHVlcy9zdHJpbmdzX3dlYXRoZXIueG1sIGIvYXBwL3NyYy9tYWluL3Jlcy92
+          YWx1ZXMvc3RyaW5nc193ZWF0aGVyLnhtbAppbmRleCBhOWMxZjA0Li4xOTY5MzQwIDEwMDY0NAotLS0gYS9hcHAvc3JjL21haW4v
+          cmVzL3ZhbHVlcy9zdHJpbmdzX3dlYXRoZXIueG1sCisrKyBiL2FwcC9zcmMvbWFpbi9yZXMvdmFsdWVzL3N0cmluZ3Nfd2VhdGhl
+          ci54bWwKQEAgLTQxLDYgKzQxLDggQEAKICAgICA8c3RyaW5nIG5hbWU9IndlYXRoZXJfdW5hdmFpbGFibGUiPldlYXRoZXIgdW5h
+          dmFpbGFibGU8L3N0cmluZz4KICAgICA8c3RyaW5nIG5hbWU9IndlYXRoZXJfZmVlbHNfbGlrZSI+RmVlbHMgbGlrZSAlMSRzPC9z
+          dHJpbmc+CiAgICAgPHN0cmluZyBuYW1lPSJ3ZWF0aGVyX2hpZ2giPkggJTEkczwvc3RyaW5nPgorICAgIDxzdHJpbmcgbmFtZT0i
+          d2VhdGhlcl93aWRnZXRfaGlnaF9sb3ciPkg6ICUxJHMgIEw6ICUyJHM8L3N0cmluZz4KKyAgICA8c3RyaW5nIG5hbWU9IndlYXRo
+          ZXJfd2lkZ2V0X3JhaW4iPiUxJGQlJSBjaGFuY2Ugb2YgcmFpbjwvc3RyaW5nPgogICAgIDxzdHJpbmcgbmFtZT0id2VhdGhlcl9s
+          b3ciPkwgJTEkczwvc3RyaW5nPgogICAgIDxzdHJpbmcgbmFtZT0id2VhdGhlcl9odW1pZGl0eSI+SHVtaWRpdHkgJTEkZCUlPC9z
+          dHJpbmc+CiAgICAgPHN0cmluZyBuYW1lPSJ3ZWF0aGVyX3dpbmRfbXBoIj5XaW5kICUxJGQgbXBoPC9zdHJpbmc+Cg==
+          PATCH_END
+          git apply --verbose weather.patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Prepare Android SDK (already on the runner)
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK
+        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+      - name: Name the APK
+        run: cp app/build/outputs/apk/release/app-release.apk glass-weather.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: weather-${{ github.run_number }}
+          name: Glass Weather ${{ github.run_number }}
+          files: glass-weather.apk
